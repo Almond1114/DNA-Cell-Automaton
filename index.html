@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07110f">
+  <title>DNA Cell Automaton</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">EMERGENT LIFE LAB</p>
+        <h1>DNA Cell Automaton</h1>
+        <p class="subtitle">小さなDNAルールから、移動・繁殖・競争・絶滅が生まれる人工生命シミュレータ</p>
+      </div>
+      <div class="status-cluster" aria-live="polite">
+        <span id="runStatus" class="status-badge">停止中</span>
+        <span id="fpsLabel" class="status-muted">0 FPS</span>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="simulation-panel">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="worldCanvas" aria-label="DNAセルオートマトンの世界"></canvas>
+          <div class="canvas-help">
+            <span>クリック: 生物を追加</span>
+            <span>Shift+クリック: 栄養を追加</span>
+            <span>ホイール: 拡大縮小</span>
+            <span>ドラッグ: 移動</span>
+          </div>
+        </div>
+
+        <div class="transport" role="group" aria-label="シミュレーション操作">
+          <button id="playBtn" class="primary" type="button">▶ 再生</button>
+          <button id="stepBtn" type="button">1ステップ</button>
+          <button id="resetBtn" type="button">世界を作り直す</button>
+          <button id="clearBtn" type="button">生物を消去</button>
+          <button id="saveBtn" type="button">保存</button>
+          <button id="loadBtn" type="button">読込</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="card stats-card">
+          <h2>現在の世界</h2>
+          <div class="stat-grid">
+            <div><span>ステップ</span><strong id="stepStat">0</strong></div>
+            <div><span>個体数</span><strong id="populationStat">0</strong></div>
+            <div><span>系統数</span><strong id="speciesStat">0</strong></div>
+            <div><span>平均エネルギー</span><strong id="energyStat">0</strong></div>
+            <div><span>出生</span><strong id="birthStat">0</strong></div>
+            <div><span>死亡</span><strong id="deathStat">0</strong></div>
+          </div>
+          <canvas id="historyCanvas" width="620" height="150" aria-label="個体数の推移"></canvas>
+        </section>
+
+        <section class="card controls-card">
+          <h2>世界の設定</h2>
+
+          <label class="control-row" for="speedRange">
+            <span>速度 <output id="speedValue">8</output> ステップ/フレーム</span>
+            <input id="speedRange" type="range" min="1" max="80" value="8">
+          </label>
+
+          <label class="control-row" for="initialRange">
+            <span>初期個体数 <output id="initialValue">140</output></span>
+            <input id="initialRange" type="range" min="10" max="600" step="10" value="140">
+          </label>
+
+          <label class="control-row" for="mutationRange">
+            <span>突然変異率 <output id="mutationValue">2.0</output>%</span>
+            <input id="mutationRange" type="range" min="0" max="15" step="0.1" value="2">
+          </label>
+
+          <label class="control-row" for="nutrientRange">
+            <span>栄養再生 <output id="nutrientValue">0.70</output></span>
+            <input id="nutrientRange" type="range" min="0" max="3" step="0.05" value="0.7">
+          </label>
+
+          <label class="control-row" for="worldSizeSelect">
+            <span>世界サイズ</span>
+            <select id="worldSizeSelect">
+              <option value="120x80">小 120 × 80</option>
+              <option value="180x120" selected>中 180 × 120</option>
+              <option value="260x170">大 260 × 170</option>
+              <option value="360x240">特大 360 × 240</option>
+            </select>
+          </label>
+
+          <label class="check-row" for="wrapCheck">
+            <input id="wrapCheck" type="checkbox" checked>
+            <span>世界の端をつなげる</span>
+          </label>
+        </section>
+
+        <section class="card inspector-card">
+          <div class="section-heading">
+            <h2>DNA観察</h2>
+            <button id="randomDnaBtn" type="button">ランダムDNAを投入</button>
+          </div>
+          <p id="inspectHint" class="muted">生物をクリックするとDNAの行動表を表示します。</p>
+          <div id="inspector" hidden>
+            <div class="dna-header">
+              <span id="speciesSwatch" class="species-swatch"></span>
+              <div>
+                <strong id="speciesName">系統</strong>
+                <code id="dnaCode"></code>
+              </div>
+            </div>
+            <div class="mini-stats">
+              <span>年齢 <b id="ageValue">0</b></span>
+              <span>エネルギー <b id="inspectEnergy">0</b></span>
+              <span>世代 <b id="generationValue">0</b></span>
+            </div>
+            <div id="ruleTable" class="rule-table"></div>
+          </div>
+        </section>
+
+        <section class="card legend-card">
+          <h2>見方</h2>
+          <div class="legend-list">
+            <span><i class="legend-dot nutrient"></i>栄養が多い地面</span>
+            <span><i class="legend-dot trail"></i>生物が残した化学的な跡</span>
+            <span><i class="legend-dot creature"></i>DNAを持つ生物</span>
+          </div>
+          <p class="muted">DNAは地面の4状態ごとに「曲がり方・塗る状態・行動」を指定します。繁殖時に少しだけ変異します。</p>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
